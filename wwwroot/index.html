@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lucky One ATM Queue Simulator</title>
+<style>
+:root{--ink:#0b1a30;--plum:#12315e;--rose:#2f7de1;--gold:#f0a93b;--tx:#172033;--mu:#62718a;--ln:#dde5f0}
+*{box-sizing:border-box}body{margin:0;color:var(--tx);font:14.5px/1.5 Inter,"Segoe UI",system-ui,sans-serif;background:radial-gradient(1100px 520px at 90% -8%,#d9e6f7,transparent 62%),linear-gradient(180deg,#f6f9fd,#ecf1f8);min-height:100vh;font-variant-numeric:tabular-nums}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 44px;background:rgba(255,255,255,.8);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
+.top b{font:600 18px Georgia,serif}.top b span{color:var(--rose)}
+.steps i{font-style:normal;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin-left:24px;padding-bottom:4px;border-bottom:2px solid transparent}.steps i.on{color:var(--plum);border-color:var(--gold)}
+.hero{max-width:1192px;width:calc(100% - 88px);margin:26px auto 0;border-radius:20px;height:470px;position:relative;overflow:hidden;box-shadow:0 26px 64px rgba(11,26,48,.32);background:url(luckyone.jpg) center 30%/cover;transition:height .45s}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,20,40,.88) 0%,rgba(8,20,40,.5) 30%,rgba(8,20,40,0) 58%),linear-gradient(0deg,rgba(8,20,40,.6) 0%,rgba(8,20,40,0) 36%)}
+.hero::after{content:"";position:absolute;inset:0;border-radius:20px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.hero div{position:absolute;z-index:1;left:0;bottom:0;padding:0 54px 46px;color:#fff}.hero small{letter-spacing:.28em;text-transform:uppercase;color:#f0a93b;font-size:11px}
+.hero h1{font:600 44px/1.1 Georgia,serif;margin:10px 0 0}.hero.s{height:270px}.hero.s div{padding:0 48px 28px}.hero.s h1{font-size:28px}
+main{padding:26px 44px 60px;max-width:1280px;margin:auto}
+.card{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:22px 24px;margin-bottom:20px;box-shadow:0 1px 2px rgba(11,26,48,.05),0 14px 36px rgba(11,26,48,.06)}
+h3{font:600 11px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--rose);margin:0 0 12px}
+label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid #cfdae9;border-radius:9px;font:inherit;color:var(--tx);background:#fff}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--rose);box-shadow:0 0 0 3px rgba(47,125,225,.14)}
+input:disabled,select:disabled{background:#eef3f9;color:var(--mu)}textarea{min-height:90px}
+.g4{display:grid;grid-template-columns:2fr 1.2fr 1fr 1.2fr;gap:16px}.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}.two>.card{margin:0}.two{margin-bottom:20px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.inl{display:flex;gap:14px;align-items:center}.chk{display:flex;gap:6px;align-items:center;white-space:nowrap;margin:0;color:var(--tx)}.chk input{width:auto}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:999px;padding:3px;background:#f6f9fd;margin:6px 0}.seg button{border:0;background:none;padding:7px 18px;border-radius:999px;font:inherit;color:var(--mu);cursor:pointer}
+.seg button.on{background:linear-gradient(135deg,var(--plum),var(--rose));color:#fff;box-shadow:0 4px 12px rgba(47,125,225,.3)}
+.badge{display:inline-block;margin-top:14px;padding:6px 16px;border-radius:999px;font-size:13px;color:var(--plum);background:linear-gradient(135deg,#e6effb,#dbe9fb);border:1px solid #c3d7f3}
+.btn{background:linear-gradient(135deg,#0f2a52,#2f7de1);color:#fff;border:0;border-radius:10px;padding:11px 24px;font:600 13.5px Inter,sans-serif;cursor:pointer;box-shadow:0 8px 20px rgba(47,125,225,.26);transition:.2s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}.btn.ghost{background:#fff;color:var(--plum);border:1px solid #c4d3ea;box-shadow:none}.btn.gold{background:linear-gradient(135deg,#e8962a,#f6c45e);color:#2a1a05;box-shadow:0 8px 20px rgba(240,169,59,.35)}
+.actions{display:flex;gap:12px;justify-content:flex-end;margin-top:6px}.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:12px}.bar .actions{margin:0}
+.msg{color:#b03a2e;min-height:20px;margin:6px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin-bottom:20px}
+.k{background:#fff;border:1px solid var(--ln);border-top:3px solid var(--gold);border-radius:14px;padding:14px 18px;box-shadow:0 10px 26px rgba(11,26,48,.05)}.k span{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.k b{display:block;font:500 28px Georgia,serif;color:var(--plum);line-height:1.25}.k small{color:var(--mu);font-size:12px}
+table{width:100%;border-collapse:collapse}th,td{padding:7px 10px;border-bottom:1px solid var(--ln);text-align:left}th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);background:#f6f9fd}.mu{color:var(--mu)}
+.clock{font:500 34px Georgia,serif;color:var(--plum)}.clock small{font:13px Inter;color:var(--mu)}
+.atms{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:12px 0}.atm{border:1px solid var(--ln);border-radius:10px;padding:8px 12px;background:#f6f9fd}.atm b{display:block;font-size:12px}.atm.busy{background:linear-gradient(135deg,#e6effb,#dbe9fb);border-color:#a9c4ee}
+.qw i{display:inline-block;font-style:normal;min-width:26px;text-align:center;margin:3px 4px 0 0;padding:2px 8px;border-radius:7px;background:#e3ecf9;color:var(--plum)}.qw i.hp{background:#f6e6c8;color:#7a5410}.qw span{display:block;font-size:12px;color:var(--mu)}
+.last{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--gold);background:#f6f9fd;border-radius:0 8px 8px 0}
+canvas{width:100%;height:270px;display:block}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.card,.k{animation:up .5s ease both}
+.bar{position:sticky;top:57px;z-index:4;background:rgba(246,249,253,.9);backdrop-filter:blur(8px);padding:10px 0}
+.kh{display:flex;justify-content:space-between;align-items:center;margin:2px 0 14px;flex-wrap:wrap;gap:10px}.kh h2{font:600 24px Georgia,serif;margin:0;color:var(--ink)}
+.prog{height:4px;background:#dde5f0;border-radius:4px;overflow:hidden;margin:0 0 18px}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f7de1,#14b8a6);transition:width .35s}
+.atm b:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#b7c2d4;margin-right:8px}.atm.busy b:before{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.22)}
+.lg{display:flex;gap:20px;font-size:12px;color:var(--mu);margin:0 0 6px}.lg i{display:inline-block;width:24px;height:8px;border-radius:4px;margin-right:7px;vertical-align:middle}.lg .hpo{border:2px solid #f0a93b;height:12px;background:#fff}
+#tip{position:fixed;display:none;background:#0b1a30;color:#fff;padding:7px 11px;border-radius:8px;font-size:12px;pointer-events:none;z-index:30;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+@media(max-width:900px){.two,.g4{grid-template-columns:1fr}.top,main{padding-left:18px;padding-right:18px}.hero{width:calc(100% - 36px)}}
+</style></head><body>
+<header class="top"><b>Lucky One <span>ATM</span></b><div class="steps"><i id="s1" class="on">1 · Setup</i><i id="s2">2 · Simulation</i></div></header>
+<section class="hero" id="hero"><div><small>Lucky One Mall · Food Court</small><h1>ATM Queue Simulator</h1></div></section>
+<main id="p1"></main>
+<main id="p2" hidden>
+<div class="bar"><span class="badge" id="bdg2" style="margin:0"></span><div class="actions"><button class="btn ghost" id="back">← Setup</button><button class="btn ghost" id="rst">Reset</button><button class="btn" id="step">Step (one event)</button><button class="btn gold" id="runall">Run to end</button></div></div>
+<div class="prog"><i id="pg"></i></div><div class="kh"><h2>Results</h2><div class="inl"><label style="margin:0">Show times in</label><div class="seg" id="useg" style="margin:0"><button type="button" data-v="Seconds">Seconds</button><button type="button" data-v="Minutes">Minutes</button><button type="button" data-v="Hours">Hours</button></div></div></div><div class="kpis" id="kpis"></div>
+<div class="two"><div class="card"><h3>Future Event List</h3><table id="fel"></table></div><div class="card"><h3>System status</h3><div id="state"></div><p class="last" id="last"></p></div></div>
+<div class="card"><h3>ATM timeline (Gantt chart)</h3><div class="lg"><span><i style="background:linear-gradient(90deg,#2f7de1,#14b8a6,#f0a93b)"></i>Each color is one customer</span><span id="lgp"><i class="hpo"></i>Gold outline = priority customer</span></div><canvas id="gantt"></canvas></div>
+<div class="two"><div class="card"><h3>Average wait in line</h3><canvas id="c1"></canvas></div><div class="card"><h3>People in line over time</h3><canvas id="c2"></canvas></div></div>
+<div class="two"><div class="card"><h3>How long customers waited (histogram)</h3><canvas id="c3"></canvas></div><div class="card"><h3>How busy each ATM was</h3><canvas id="c4"></canvas></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),f=(x,d=2)=>x==null||!isFinite(x)?'—':(+x).toLocaleString('en-US',{maximumFractionDigits:d});
+const g=(id,k)=>$(id).querySelector(`[data-f=${k}]`);
+const DISTS=['Exponential','Deterministic','Normal','Poisson','Uniform'],SING={Seconds:'second',Minutes:'minute',Hours:'hour'},ABBR={Seconds:'sec',Minutes:'min',Hours:'hr'};
+const MODELS={'Auto-detect':{},'M/M/1':{a:1,s:1,c:1},'M/G/1':{a:1,c:1},'G/G/1':{c:1},'M/M/c':{a:1,s:1},'M/G/c':{a:1},'G/G/c':{},'Priority – Preemptive':{pr:'P'},'Priority – Non-preemptive':{pr:'N'}};
+const PAL=['#5b2a86','#2f7de1','#c8577b','#f0a93b','#3f6f8f','#4d8f7a','#7a5aa6','#b86f4a'];
+let mode='stoch',S=null,CFG=null,EXP=null;
+const blk=(id,t)=>`<div class="card blk" id="${id}" data-mode="mean"><h3>${t}</h3><label>Distribution</label><select data-f="d">${DISTS.map(d=>`<option>${d}</option>`).join('')}</select>
+<div class="seg"><button type="button" class="on" data-v="mean">Mean</button><button type="button" data-v="rate">Rate</button></div>
+<div class="g2"><div data-d="Exponential Deterministic Normal Poisson"><label data-f="vl"></label><input data-f="v" value="${id=='ba'?4:3}"></div><div data-d="Normal"><label>Standard deviation</label><input data-f="sd" value="1"></div>
+<div data-d="Uniform"><label data-f="al"></label><input data-f="a" value="1"></div><div data-d="Uniform"><label data-f="bl"></label><input data-f="b" value="5"></div></div></div>`;
+$('p1').innerHTML=`<div class="card"><label style="margin-top:0">Simulation mode</label><div class="seg" id="modeseg"><button type="button" class="on" data-v="stoch">Stochastic simulation</button><button type="button" data-v="manual">Manual data entry</button></div>
+<div class="g4"><div><label>Queueing model</label><select id="model"><option>Auto-detect</option><optgroup label="Single server"><option>M/M/1</option><option>M/G/1</option><option>G/G/1</option></optgroup><optgroup label="Multi server"><option>M/M/c</option><option>M/G/c</option><option>G/G/c</option></optgroup><optgroup label="Priority queue"><option>Priority – Preemptive</option><option>Priority – Non-preemptive</option></optgroup></select></div>
+<div><label>Time unit</label><select id="unit"><option>Seconds</option><option selected>Minutes</option><option>Hours</option></select></div><div><label>Number of ATMs</label><input id="servers" value="1"></div><div id="prw" style="display:none"><label>High-priority customers (%)</label><input id="prp" value="30"></div></div><span class="badge" id="badge"></span></div>
+<div id="stoch" class="two">${blk('ba','Arrival · how often customers come')}${blk('bs','Service · time each customer uses the ATM')}</div>
+<div id="manual" class="card" style="display:none"><div class="two"><div><label>Time between arrivals (comma-separated)</label><textarea id="mia">0, 3, 5, 2, 4, 3, 2, 6</textarea></div><div><label>Service times (comma-separated)</label><textarea id="msv">4, 3, 5, 2, 4, 3, 6, 2</textarea></div></div></div>
+<div class="card" id="stopc"><h3>When should it stop?</h3><div class="two"><div><label>Simulation time</label><div class="inl"><input id="tv" value="60" disabled><label class="chk"><input type="checkbox" id="tu" checked>Unlimited</label></div></div><div><label>Number of customers</label><div class="inl"><input id="nv" value="30"><label class="chk"><input type="checkbox" id="nu">Unlimited</label></div></div></div></div>
+<div class="msg" id="err"></div><div class="actions"><button class="btn" id="go">Proceed →</button></div>`;
+
+/* ---- setup logic ---- */
+function ref(id){const e=$(id),d=g(id,'d').value,u=$('unit').value,pl=u.toLowerCase(),rate=e.dataset.mode==='rate',ar=id==='ba';
+ e.querySelectorAll('[data-d]').forEach(x=>x.style.display=x.dataset.d.split(' ').includes(d)?'':'none');e.querySelector('.seg').style.display=d==='Uniform'?'none':'';
+ g(id,'vl').textContent=rate?`${ar?'Customers arriving':'Customers served'} per ${SING[u]}`:`${ar?'Average time between customers':'Average time at the ATM'} (${pl})`;
+ g(id,'al').textContent=`Minimum (${pl})`;g(id,'bl').textContent=`Maximum (${pl})`;}
+function badge(){const M=MODELS[$('model').value],L=id=>({Exponential:'M',Deterministic:'D'}[g(id,'d').value]||'G'),c=$('servers').value||1;
+ $('badge').textContent=mode==='manual'?`Manual data · ${c} ATM`:M.pr?`Priority · ${M.pr==='P'?'Preemptive':'Non-preemptive'} · ${c} ATM`:`Detected model: ${L('ba')}/${L('bs')}/${c}`;}
+function lock(){const M=MODELS[$('model').value];[['ba',M.a],['bs',M.s]].forEach(([id,l])=>{const s=g(id,'d');if(l)s.value='Exponential';s.disabled=!!l});
+ $('servers').disabled=!!M.c;if(M.c)$('servers').value=M.c;$('prw').style.display=M.pr?'':'none';['ba','bs'].forEach(ref);badge();}
+$('p1').onchange=e=>{if(e.target.id==='model')lock();else{if(e.target.id==='tu')$('tv').disabled=e.target.checked;if(e.target.id==='nu')$('nv').disabled=e.target.checked;['ba','bs'].forEach(ref);badge()}};
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const sg=b.parentNode;sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+ if(sg.id==='modeseg'){mode=b.dataset.v;$('stoch').style.display=mode==='stoch'?'':'none';$('stopc').style.display=mode==='stoch'?'':'none';$('manual').style.display=mode==='manual'?'':'none';badge()}
+ else if(sg.id==='useg'){DU=b.dataset.v;render()}else{sg.closest('.blk').dataset.mode=b.dataset.v;ref(sg.closest('.blk').id)}});
+function rd(id,who){const e=$(id),d=g(id,'d').value,n=k=>parseFloat(g(id,k).value),bad=m=>{throw Error(`${who}: ${m}`)};
+ if(d==='Uniform'){const a=n('a'),b=n('b');if(!(a>=0&&b>a))bad('enter a minimum (0 or more) and a larger maximum.');return{k:d,a,b,mean:(a+b)/2,sd:(b-a)/Math.sqrt(12)}}
+ const v=n('v');if(!(v>0))bad('enter a number greater than zero.');const mean=e.dataset.mode==='rate'?1/v:v;let sd=0;
+ if(d==='Normal'){sd=n('sd');if(!(sd>=0))bad('enter the standard deviation (0 or more).')}if(d==='Poisson')sd=Math.sqrt(mean);return{k:d,mean,sd}}
+function read(){const mn=$('model').value,M=MODELS[mn],man=mode==='manual',c=parseInt($('servers').value);
+ if(!(c>=1&&c<=10))throw Error('Number of ATMs must be between 1 and 10.');const cfg={c,unit:$('unit').value,man,pr:!!M.pr,pre:M.pr==='P',model:mn};
+ if(M.pr){const p=parseFloat($('prp').value);if(!(p>=0&&p<=100))throw Error('High-priority share must be between 0 and 100.');cfg.p=p/100}
+ if(man){const L=id=>$(id).value.split(/[\s,;]+/).filter(Boolean).map(Number);cfg.IA=L('mia');cfg.SV=L('msv');
+  if(!cfg.IA.length||cfg.IA.length!==cfg.SV.length||[...cfg.IA,...cfg.SV].some(x=>!isFinite(x)||x<0))throw Error('Enter the same number of arrival gaps and service times (numbers, 0 or more, separated by commas).');cfg.N=cfg.IA.length;cfg.T=null}
+ else{cfg.A=rd('ba','Arrival');cfg.Sv=rd('bs','Service');cfg.T=$('tu').checked?null:parseFloat($('tv').value);cfg.N=$('nu').checked?null:parseInt($('nv').value);
+  if(cfg.T==null&&cfg.N==null)throw Error('Set a simulation time, a number of customers, or both — otherwise the simulation would never finish.');
+  if(cfg.T!=null&&!(cfg.T>0))throw Error('Simulation time must be greater than zero.');if(cfg.N!=null&&!(cfg.N>=1&&cfg.N<=5000))throw Error('Number of customers must be between 1 and 5000.')}
+ return cfg}
+
+/* ---- simulation engine (future event list) ---- */
+const N01=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+function smp(s){switch(s.k){case'Exponential':return-s.mean*Math.log(1-Math.random());case'Deterministic':return s.mean;case'Uniform':return s.a+(s.b-s.a)*Math.random();
+ case'Normal':for(let i=0;i<50;i++){const x=s.mean+s.sd*N01();if(x>0)return x}return s.mean;
+ default:{if(s.mean>30)return Math.max(0,Math.round(s.mean+Math.sqrt(s.mean)*N01()));const L=Math.exp(-s.mean);let k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}}}
+function sch(t,type,o={}){const e={t,type,seq:S.seq++,...o};S.fel.push(e);S.fel.sort((a,b)=>a.t-b.t||a.seq-b.seq);return e}
+function init(cfg){CFG=cfg;S={t:0,seq:0,fel:[],q:[],srv:Array.from({length:cfg.c},(_,i)=>({id:i+1,cur:null,busy:0})),cust:[],seg:[],qs:[[0,0]],area:0,sa:0,ins:0,gen:0,done:false,aw:[],sys:0,last:'Ready — press Step to process the first event.'};
+ const g0=cfg.man?cfg.IA[0]:0;if(cfg.T==null||g0<=cfg.T)sch(g0,'Arrival');else S.done=true}
+const adv=t=>{const d=t-S.t;S.area+=S.q.length*d;S.sa+=S.ins*d;S.t=t};
+const enq=c=>{S.q.push(c);S.q.sort((a,b)=>a.pr-b.pr||a.at-b.at||a.id-b.id)};
+const start=(c,s)=>{s.cur=c;c.ss=S.t;c.ev=sch(S.t+c.rem,'Departure',{c,s})};
+function fin(te){if(te!=null){adv(te);S.srv.forEach(s=>{if(s.cur){S.seg.push({s:s.id,c:s.cur.id,a:s.cur.ss,b:te,pr:s.cur.pr});s.busy+=te-s.cur.ss;s.cur.ss=te}});S.qs.push([te,S.q.length])}S.done=true;S.last='Simulation finished.'}
+function step(){if(S.done)return false;const ev=S.fel[0];if(!ev){fin();return false}if(CFG.T!=null&&ev.t>CFG.T){fin(CFG.T);return false}
+ S.fel.shift();adv(ev.t);
+ if(ev.type==='Arrival'){const i=S.gen,c={id:++S.gen,at:S.t,pr:CFG.pr&&Math.random()>=CFG.p?2:1};c.sv=c.rem=CFG.man?CFG.SV[i]:smp(CFG.Sv);S.cust.push(c);S.ins++;
+  let gap=null;if(CFG.man){if(S.gen<CFG.N)gap=CFG.IA[S.gen]}else if(S.gen<20000&&(CFG.N==null||S.gen<CFG.N))gap=smp(CFG.A);
+  if(gap!=null&&(CFG.T==null||S.t+gap<=CFG.T))sch(S.t+gap,'Arrival');
+  const fr=S.srv.find(x=>!x.cur);let m;
+  if(fr){start(c,fr);m=`Customer ${c.id} arrives and starts at ATM ${fr.id}`}
+  else{const v=CFG.pre?S.srv.filter(x=>x.cur.pr>c.pr).sort((a,b)=>b.cur.pr-a.cur.pr)[0]:null;
+   if(v){const o=v.cur,e=S.t-o.ss;o.rem-=e;S.seg.push({s:v.id,c:o.id,a:o.ss,b:S.t,pr:o.pr});v.busy+=e;S.fel.splice(S.fel.indexOf(o.ev),1);v.cur=null;enq(o);start(c,v);m=`High-priority Customer ${c.id} preempts Customer ${o.id} at ATM ${v.id}`}
+   else{enq(c);m=`Customer ${c.id} arrives and joins the queue (position ${S.q.indexOf(c)+1})`}}
+  S.last=m}
+ else{const c=ev.c,s=ev.s;S.seg.push({s:s.id,c:c.id,a:c.ss,b:S.t,pr:c.pr});s.busy+=S.t-c.ss;s.cur=null;c.en=S.t;S.ins--;S.aw.push(c.en-c.at-c.sv);S.sys+=c.en-c.at;
+  const n=S.q.shift();S.last=`Customer ${c.id} leaves ATM ${s.id}`+(n?`; Customer ${n.id} starts at ATM ${s.id}`:'');if(n)start(n,s)}
+ S.qs.push([S.t,S.q.length]);if(!S.fel.length)fin();return true}
+function met(){const n=S.aw.length,t=S.t||1e-9;return{n,w:n?S.aw.reduce((a,b)=>a+b,0)/n:0,sys:n?S.sys/n:0,mx:S.aw.reduce((a,b)=>Math.max(a,b),0),lq:S.area/t,u:S.srv.map(s=>(s.busy+(s.cur?S.t-s.ss:0))/t)}}
+
+/* ---- drawing ---- */
+const TS={Seconds:1,Minutes:60,Hours:3600};let DU='Minutes';const FAC=()=>TS[CFG.unit]/TS[DU],uA=()=>ABBR[DU],B1='#2f7de1',AM='#f0a93b';
+const PAL2=['#2f7de1','#14b8a6','#f0a93b','#6366f1','#e5634d','#0ea5e9','#8b5cf6','#22a06b'];
+const rr=(c,x,y,w,h,r)=>{r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+function prep(cv){const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;const c=cv.getContext('2d');c.scale(r,r);c.clearRect(0,0,w,h);c.font='11px system-ui';cv._hit=null;return[c,w,h]}
+function frame(c,w,h,xm,ym,fx,fy,xt,yt){const m={l:58,r:16,t:16,b:44};c.fillStyle='#62718a';c.strokeStyle='#e3eaf4';c.lineWidth=1;
+ for(let i=0;i<=4;i++){const y=h-m.b-(h-m.t-m.b)*i/4;c.beginPath();c.moveTo(m.l,y);c.lineTo(w-m.r,y);c.stroke();c.textAlign='right';c.fillText(fy(ym*i/4),m.l-8,y+4)}
+ if(fx)for(let i=0;i<=5;i++){c.textAlign='center';c.fillText(fx(xm*i/5),m.l+(w-m.l-m.r)*i/5,h-m.b+16)}
+ c.textAlign='center';c.font='600 11px system-ui';c.fillText(xt||'',m.l+(w-m.l-m.r)/2,h-5);c.save();c.translate(13,m.t+(h-m.t-m.b)/2);c.rotate(-Math.PI/2);c.fillText(yt||'',0,0);c.restore();c.font='11px system-ui';
+ return{m,X:v=>m.l+v/xm*(w-m.l-m.r),Y:v=>h-m.b-v/ym*(h-m.t-m.b)}}
+function refLine(c,F,w,v,txt){c.setLineDash([6,5]);c.strokeStyle=AM;c.lineWidth=1.8;c.beginPath();c.moveTo(F.m.l,F.Y(v));c.lineTo(w-F.m.r,F.Y(v));c.stroke();c.setLineDash([]);c.fillStyle='#b4711a';c.textAlign='right';c.font='600 11px system-ui';c.fillText(txt,w-F.m.r-4,F.Y(v)-6)}
+function line(id,p,o){const cv=$(id),[c,w,h]=prep(cv),ym=Math.max(1e-9,...p.map(a=>a[1]),o.ref||0)*1.2,F=frame(c,w,h,o.xm,ym,o.fx,o.fy,o.xt,o.yt);
+ if(o.ref!=null)refLine(c,F,w,o.ref,'expected '+f(o.ref));
+ if(p.length){const path=()=>{c.beginPath();p.forEach(([x,y],i)=>{if(i){o.st&&c.lineTo(F.X(x),F.Y(p[i-1][1]));c.lineTo(F.X(x),F.Y(y))}else c.moveTo(F.X(x),F.Y(y))})};
+  path();c.lineTo(F.X(p[p.length-1][0]),F.Y(0));c.lineTo(F.X(p[0][0]),F.Y(0));c.closePath();const gr=c.createLinearGradient(0,F.m.t,0,h-F.m.b);gr.addColorStop(0,'rgba(47,125,225,.30)');gr.addColorStop(1,'rgba(47,125,225,.02)');c.fillStyle=gr;c.fill();
+  path();c.strokeStyle=B1;c.lineWidth=2.2;c.lineJoin='round';c.stroke();
+  if(p.length<=40){c.fillStyle='#fff';p.forEach(([x,y])=>{c.beginPath();c.arc(F.X(x),F.Y(y),3.2,0,7);c.fill();c.lineWidth=2;c.stroke()})}}
+ cv._hit=mx=>{let b=null,bd=40;p.forEach(q=>{const d=Math.abs(F.X(q[0])-mx);if(d<bd){bd=d;b=q}});return b&&o.tip(b)}}
+function bars(id,lab,val,o){const cv=$(id),[c,w,h]=prep(cv),F=frame(c,w,h,1,o.ym,null,o.fy,o.xt,o.yt),bw=(w-F.m.l-F.m.r)/val.length,base=h-F.m.b;
+ val.forEach((v,i)=>{const bx=F.m.l+i*bw+bw*.17,y=F.Y(v),ww=bw*.66,gr=c.createLinearGradient(0,y,0,base);gr.addColorStop(0,'#3b8cf0');gr.addColorStop(1,'#12315e');
+  c.save();c.beginPath();c.rect(0,0,w,base);c.clip();rr(c,bx,y,ww,base-y+10,7);c.fillStyle=gr;c.fill();c.restore();
+  c.fillStyle='#172033';c.font='600 11px system-ui';c.textAlign='center';c.fillText(o.txt(v),bx+ww/2,y-6);c.fillStyle='#62718a';c.font=(val.length>6?'10px':'11px')+' system-ui';c.fillText(lab[i],bx+ww/2,base+16)});
+ if(o.ref!=null)refLine(c,F,w,o.ref,'expected '+o.txt(o.ref));
+ cv._hit=mx=>{const i=Math.floor((mx-F.m.l)/bw);return i>=0&&i<val.length?o.tip(i,val[i]):null}}
+function gantt(){const cv=$('gantt'),n=CFG.c,rh=42;cv.style.height=(76+n*rh)+'px';const[c,w,h]=prep(cv),T=Math.max(S.t,1e-9),L=72,W=w-L-18,k=FAC(),hits=[];
+ for(let i=0;i<=6;i++){const x=L+W*i/6;c.strokeStyle='#e3eaf4';c.lineWidth=1;c.beginPath();c.moveTo(x,6);c.lineTo(x,h-40);c.stroke();c.fillStyle='#62718a';c.textAlign='center';c.fillText(f(T*k*i/6,1),x,h-24)}
+ c.font='600 11px system-ui';c.fillText(`Time (${uA()})`,L+W/2,h-6);
+ for(let i=0;i<n;i++){const y=10+i*rh;rr(c,L,y,W,rh-8,8);c.fillStyle=i%2?'rgba(47,125,225,.05)':'rgba(47,125,225,.09)';c.fill();c.fillStyle='#172033';c.font='600 12px system-ui';c.textAlign='right';c.fillText('ATM '+(i+1),L-10,y+(rh-8)/2+4)}
+ [...S.seg,...S.srv.filter(s=>s.cur).map(s=>({s:s.id,c:s.cur.id,a:s.cur.ss,b:S.t,pr:s.cur.pr}))].forEach(o=>{const x=L+W*o.a/T,bw=Math.max(2,W*(o.b-o.a)/T),y=10+(o.s-1)*rh+4,bh=rh-16;
+  rr(c,x,y,bw,bh,6);c.fillStyle=PAL2[(o.c-1)%8];c.fill();if(CFG.pr&&o.pr==1){c.strokeStyle=AM;c.lineWidth=2.5;c.stroke()}
+  if(bw>18){c.fillStyle='#fff';c.textAlign='center';c.font='600 11px system-ui';c.fillText(o.c,x+bw/2,y+bh/2+4)}
+  hits.push({x,y,w:bw,h:bh,t:`Customer ${o.c} · ATM ${o.s} · ${f(o.a*k)} to ${f(o.b*k)} ${uA()}`})});
+ if(!S.done){c.setLineDash([4,4]);c.strokeStyle=AM;c.lineWidth=1.5;c.beginPath();c.moveTo(L+W,6);c.lineTo(L+W,h-40);c.stroke();c.setLineDash([])}
+ cv._hit=(mx,my)=>{const q=hits.find(z=>mx>=z.x&&mx<=z.x+z.w&&my>=z.y&&my<=z.y+z.h);return q&&q.t}}
+document.addEventListener('mousemove',e=>{const cv=e.target.closest&&e.target.closest('canvas'),t=$('tip');if(!cv||!cv._hit){t.style.display='none';return}
+ const r=cv.getBoundingClientRect(),s=cv._hit(e.clientX-r.left,e.clientY-r.top);if(s){t.textContent=s;t.style.display='block';t.style.left=e.clientX+14+'px';t.style.top=e.clientY+14+'px'}else t.style.display='none'});
+function render(){const m=met(),k=FAC(),U=uA(),E=EXP,ut=m.u.reduce((a,b)=>a+b,0)/m.u.length*100;
+ document.querySelectorAll('#useg button').forEach(b=>b.classList.toggle('on',b.dataset.v===DU));
+ const K=(l,v,u,e)=>`<div class="k"><span>${l}</span><b>${v}</b><small>${u}${e!=null?` · expected ${f(e)}`:''}</small></div>`;
+ $('kpis').innerHTML=K('Average wait in line',f(m.w*k),U,E&&E.wq*k)+K('Average total time (wait + ATM)',f(m.sys*k),U,E&&E.w*k)+K('People in line (average)',f(m.lq),'customers',E&&E.lq)+K('ATM busy time',f(ut,1)+'%','of the time',E&&E.rho*100)+K('Customers served',m.n,`out of ${S.gen} who arrived`)+K('Longest wait',f(m.mx*k),U);
+ $('fel').innerHTML=`<tr><th>#</th><th>Event</th><th>Customer</th><th>Time (${U})</th></tr>`+(S.fel.slice(0,10).map((e,i)=>`<tr><td>${i+1}</td><td>${e.type}</td><td>${e.c?e.c.id:S.gen+1}</td><td>${f(e.t*k)}</td></tr>`).join('')||'<tr><td colspan="4" class="mu">No scheduled events</td></tr>');
+ $('state').innerHTML=`<div class="clock">${f(S.t*k)} <small>${U}</small></div><div class="atms">${S.srv.map(s=>`<div class="atm ${s.cur?'busy':''}"><b>ATM ${s.id}</b><span>${s.cur?'Customer '+s.cur.id:'Free'}</span></div>`).join('')}</div><div class="qw"><span>Waiting in line (${S.q.length})</span>${S.q.slice(0,24).map(c=>`<i class="${CFG.pr&&c.pr==1?'hp':''}">${c.id}</i>`).join('')||'<span>nobody</span>'}</div>`;
+ $('last').textContent=S.last;$('lgp').style.display=CFG.pr?'':'none';
+ const pc=S.done?1:CFG.N?S.aw.length/CFG.N:CFG.T?S.t/CFG.T:0;$('pg').style.width=Math.min(100,pc*100)+'%';
+ gantt();let run=0;
+ line('c1',S.aw.map((w,i)=>[i+1,(run+=w)/(i+1)*k]),{xm:S.aw.length||1,xt:'Customers served',yt:`Average wait (${U})`,fx:v=>f(v,0),fy:v=>f(v,1),ref:E&&E.wq*k,tip:p=>`After ${p[0]} customers · average wait ${f(p[1])} ${U}`});
+ line('c2',S.qs.map(([t,q])=>[t*k,q]),{st:true,xm:(S.t||1)*k,xt:`Time (${U})`,yt:'People in line',fx:v=>f(v,1),fy:v=>f(v,1),ref:E&&E.lq,tip:p=>`At ${f(p[0])} ${U} · ${p[1]} waiting`});
+ const mx=S.aw.reduce((a,b)=>Math.max(a,b),0),B=8,bw=(mx/B)||1,cn=Array(B).fill(0);S.aw.forEach(w=>cn[Math.min(B-1,Math.floor(w/bw))]++);const lb=cn.map((_,i)=>`${f(i*bw*k,1)}–${f((i+1)*bw*k,1)}`);
+ bars('c3',lb,cn,{ym:Math.max(1,...cn)*1.2,fy:v=>f(v,0),xt:`Wait in line (${U})`,yt:'Customers',txt:v=>v||'',tip:(i,v)=>`${lb[i]} ${U}: ${v} customers`});
+ bars('c4',m.u.map((_,i)=>'ATM '+(i+1)),m.u.map(u=>u*100),{ym:100,fy:v=>f(v,0)+'%',xt:'',yt:'Busy time',txt:v=>f(v,0)+'%',ref:E&&E.rho*100,tip:(i,v)=>`ATM ${i+1} was busy ${f(v,1)}% of the time`})}
+async function getExp(){EXP=null;if(CFG.pr||CFG.man)return;const sp=s=>s.k==='Poisson'?{kind:'General',mean:s.mean,sd:s.sd}:{kind:s.k,mean:s.mean,sd:s.sd,a:s.a,b:s.b};
+ try{const d=await(await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scenario:'',arrival:sp(CFG.A),service:sp(CFG.Sv),servers:CFG.c,simCustomers:1000})})).json();
+  if(d.ok&&d.analysis.stable)EXP={wq:d.analysis.wq,w:d.analysis.w,lq:d.analysis.lq,rho:d.analysis.rho}}catch(e){}}
+function page(n){$('p1').hidden=n!==1;$('p2').hidden=n!==2;$('s1').classList.toggle('on',n===1);$('s2').classList.toggle('on',n===2);$('hero').classList.toggle('s',n===2);scrollTo(0,0)}
+$('go').onclick=async()=>{$('err').textContent='';try{const cfg=read();init(cfg);DU=cfg.unit;await getExp();document.querySelectorAll('.un').forEach(x=>x.textContent='('+ABBR[cfg.unit]+')');
+ $('bdg2').textContent=$('badge').textContent+' · '+cfg.unit.toLowerCase()+(cfg.man?' · manual data':'');page(2);render()}catch(e){$('err').textContent=e.message}};
+$('step').onclick=()=>{step();render()};$('runall').onclick=()=>{let n=0;while(step()&&n++<200000);render()};
+$('rst').onclick=()=>{init(CFG);render()};$('back').onclick=()=>page(1);
+$('model').value='M/M/1';lock();
+</script><div id="tip"></div></body></html>
