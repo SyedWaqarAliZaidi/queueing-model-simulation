@@ -45,64 +45,85 @@ canvas{width:100%;height:270px;display:block}
 .lg{display:flex;gap:20px;font-size:12px;color:var(--mu);margin:0 0 6px}.lg i{display:inline-block;width:24px;height:8px;border-radius:4px;margin-right:7px;vertical-align:middle}.lg .hpo{border:2px solid #f0a93b;height:12px;background:#fff}
 #tip{position:fixed;display:none;background:#0b1a30;color:#fff;padding:7px 11px;border-radius:8px;font-size:12px;pointer-events:none;z-index:30;box-shadow:0 10px 28px rgba(0,0,0,.28)}
 @media(max-width:900px){.two,.g4{grid-template-columns:1fr}.top,main{padding-left:18px;padding-right:18px}.hero{width:calc(100% - 36px)}}
+.seg.big{margin:0;padding:4px;background:#e9f0fa;border-color:#cddbee}.seg.big button{padding:10px 28px;font-weight:600;font-size:14px}
+.card h3+.seg{margin-top:0}.scroll{max-height:420px;overflow:auto;border:1px solid var(--ln);border-radius:10px}.scroll th{position:sticky;top:0}td,th{white-space:nowrap}
+.kh h2 .badge{font:600 11px Inter;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}.bad-t{color:#b03a2e}
 </style></head><body>
-<header class="top"><b>Lucky One <span>ATM</span></b><div class="steps"><i id="s1" class="on">1 · Setup</i><i id="s2">2 · Simulation</i></div></header>
+<header class="top"><b>Lucky One <span>ATM</span></b><div class="seg big" id="tabseg"><button type="button" class="on" data-v="calc">Queueing Calculator</button><button type="button" data-v="sim">Simulation</button></div></header>
 <section class="hero" id="hero"><div><small>Lucky One Mall · Food Court</small><h1>ATM Queue Simulator</h1></div></section>
-<main id="p1"></main>
-<main id="p2" hidden>
-<div class="bar"><span class="badge" id="bdg2" style="margin:0"></span><div class="actions"><button class="btn ghost" id="back">← Setup</button><button class="btn ghost" id="rst">Reset</button><button class="btn" id="step">Step (one event)</button><button class="btn gold" id="runall">Run to end</button></div></div>
+<main id="tcalc"></main>
+<main id="tsim" hidden><div id="sform"></div><div id="sres" hidden>
+<div class="bar"><span class="badge" id="bdg2" style="margin:0"></span><div class="actions"><button class="btn ghost" id="rst">Replay step by step</button><button class="btn" id="step">Step (one event)</button><button class="btn gold" id="runall">Run to end</button></div></div>
 <div class="prog"><i id="pg"></i></div><div class="kh"><h2>Results</h2><div class="inl"><label style="margin:0">Show times in</label><div class="seg" id="useg" style="margin:0"><button type="button" data-v="Seconds">Seconds</button><button type="button" data-v="Minutes">Minutes</button><button type="button" data-v="Hours">Hours</button></div></div></div><div class="kpis" id="kpis"></div>
-<div class="two"><div class="card"><h3>Future Event List</h3><table id="fel"></table></div><div class="card"><h3>System status</h3><div id="state"></div><p class="last" id="last"></p></div></div>
+<div id="ptabs" class="two"></div><div class="card"><h3>Simulation table</h3><div class="scroll" id="stab"></div></div><div class="two"><div class="card"><h3>Future Event List</h3><table id="fel"></table></div><div class="card"><h3>System status</h3><div id="state"></div><p class="last" id="last"></p></div></div>
 <div class="card"><h3>ATM timeline (Gantt chart)</h3><div class="lg"><span><i style="background:linear-gradient(90deg,#2f7de1,#14b8a6,#f0a93b)"></i>Each color is one customer</span><span id="lgp"><i class="hpo"></i>Gold outline = priority customer</span></div><canvas id="gantt"></canvas></div>
 <div class="two"><div class="card"><h3>Average wait in line</h3><canvas id="c1"></canvas></div><div class="card"><h3>People in line over time</h3><canvas id="c2"></canvas></div></div>
 <div class="two"><div class="card"><h3>How long customers waited (histogram)</h3><canvas id="c3"></canvas></div><div class="card"><h3>How busy each ATM was</h3><canvas id="c4"></canvas></div></div>
-</main>
+</div></main>
 <script>
 const $=id=>document.getElementById(id),f=(x,d=2)=>x==null||!isFinite(x)?'—':(+x).toLocaleString('en-US',{maximumFractionDigits:d});
-const g=(id,k)=>$(id).querySelector(`[data-f=${k}]`);
-const DISTS=['Exponential','Deterministic','Normal','Poisson','Uniform'],SING={Seconds:'second',Minutes:'minute',Hours:'hour'},ABBR={Seconds:'sec',Minutes:'min',Hours:'hr'};
-const MODELS={'Auto-detect':{},'M/M/1':{a:1,s:1,c:1},'M/G/1':{a:1,c:1},'G/G/1':{c:1},'M/M/c':{a:1,s:1},'M/G/c':{a:1},'G/G/c':{},'Priority – Preemptive':{pr:'P'},'Priority – Non-preemptive':{pr:'N'}};
-const PAL=['#5b2a86','#2f7de1','#c8577b','#f0a93b','#3f6f8f','#4d8f7a','#7a5aa6','#b86f4a'];
-let mode='stoch',S=null,CFG=null,EXP=null;
-const blk=(id,t)=>`<div class="card blk" id="${id}" data-mode="mean"><h3>${t}</h3><label>Distribution</label><select data-f="d">${DISTS.map(d=>`<option>${d}</option>`).join('')}</select>
-<div class="seg"><button type="button" class="on" data-v="mean">Mean</button><button type="button" data-v="rate">Rate</button></div>
-<div class="g2"><div data-d="Exponential Deterministic Normal Poisson"><label data-f="vl"></label><input data-f="v" value="${id=='ba'?4:3}"></div><div data-d="Normal"><label>Standard deviation</label><input data-f="sd" value="1"></div>
-<div data-d="Uniform"><label data-f="al"></label><input data-f="a" value="1"></div><div data-d="Uniform"><label data-f="bl"></label><input data-f="b" value="5"></div></div></div>`;
-$('p1').innerHTML=`<div class="card"><label style="margin-top:0">Simulation mode</label><div class="seg" id="modeseg"><button type="button" class="on" data-v="stoch">Stochastic simulation</button><button type="button" data-v="manual">Manual data entry</button></div>
-<div class="g4"><div><label>Queueing model</label><select id="model"><option>Auto-detect</option><optgroup label="Single server"><option>M/M/1</option><option>M/G/1</option><option>G/G/1</option></optgroup><optgroup label="Multi server"><option>M/M/c</option><option>M/G/c</option><option>G/G/c</option></optgroup><optgroup label="Priority queue"><option>Priority – Preemptive</option><option>Priority – Non-preemptive</option></optgroup></select></div>
-<div><label>Time unit</label><select id="unit"><option>Seconds</option><option selected>Minutes</option><option>Hours</option></select></div><div><label>Number of ATMs</label><input id="servers" value="1"></div><div id="prw" style="display:none"><label>High-priority customers (%)</label><input id="prp" value="30"></div></div><span class="badge" id="badge"></span></div>
-<div id="stoch" class="two">${blk('ba','Arrival · how often customers come')}${blk('bs','Service · time each customer uses the ATM')}</div>
-<div id="manual" class="card" style="display:none"><div class="two"><div><label>Time between arrivals (comma-separated)</label><textarea id="mia">0, 3, 5, 2, 4, 3, 2, 6</textarea></div><div><label>Service times (comma-separated)</label><textarea id="msv">4, 3, 5, 2, 4, 3, 6, 2</textarea></div></div></div>
-<div class="card" id="stopc"><h3>When should it stop?</h3><div class="two"><div><label>Simulation time</label><div class="inl"><input id="tv" value="60" disabled><label class="chk"><input type="checkbox" id="tu" checked>Unlimited</label></div></div><div><label>Number of customers</label><div class="inl"><input id="nv" value="30"><label class="chk"><input type="checkbox" id="nu">Unlimited</label></div></div></div></div>
-<div class="msg" id="err"></div><div class="actions"><button class="btn" id="go">Proceed →</button></div>`;
+const ABBR={Seconds:'sec',Minutes:'min',Hours:'hr'},SG={Seconds:'second',Minutes:'minute',Hours:'hour'},MODS=['M/M/1','M/G/1','G/G/1','M/M/c','M/G/c','G/G/c'];
+let S=null,CFG=null,EXP=null,PLAN=null,CALC=null,DUc='Minutes';
+const bf=(id,k)=>$(id).querySelector(`[data-f=${k}]`);
+const blk=(id,t,w)=>`<div class="card blk" id="${id}" data-mode="mean"><h3>${t}</h3><div class="seg"><button type="button" class="on" data-v="mean">Mean time</button><button type="button" data-v="rate">Rate</button></div>
+<label data-f="vl"></label><input data-f="v" value="${w=='A'?4:3}"><div data-f="vw"><label data-f="vr"></label><input data-f="var" value="${w=='A'?9:4}"></div></div>`;
+const form=k=>`<div class="card"><div class="g4"><div><label>Queueing model</label><select id="${k}model">${MODS.map(m=>`<option>${m}</option>`).join('')}</select></div>
+${k=='s'?'<div><label>Discipline</label><select id="sdisc"><option>FIFO</option><option>Priority – Preemptive</option><option>Priority – Non-preemptive</option></select></div>':'<div></div>'}
+<div><label>Time unit</label><select id="${k}unit"><option>Seconds</option><option selected>Minutes</option><option>Hours</option></select></div><div id="${k}nw"><label>Number of servers (c)</label><input id="${k}n" value="2"></div></div>
+${k=='s'?'<div id="sprw" style="max-width:240px;display:none"><label>High-priority customers (%)</label><input id="sprp" value="30"></div>':''}</div>
+<div class="two">${blk(k+'A','Inter-arrival','A')}${blk(k+'S','Inter-service','S')}</div><div class="msg" id="${k}err"></div><div class="actions" style="margin-bottom:24px"><button class="btn" id="${k}go">${k=='c'?'Calculate':'Run simulation'}</button></div>`;
+$('tcalc').innerHTML=form('c')+'<div id="cout"></div>';$('sform').innerHTML=form('s');
+function sync(k){const[la,ls,lc]=$(k+'model').value.split('/'),u=$(k+'unit').value,pl=u.toLowerCase();
+ [[k+'A',la,'Inter-arrival time','Arrival rate (customers per '+SG[u]+')'],[k+'S',ls,'Inter-service time','Service rate (customers served per '+SG[u]+')']].forEach(([id,l,tl,rl])=>{const rate=$(id).dataset.mode==='rate';
+  bf(id,'vl').textContent=rate?rl:`${tl} (${pl})`;bf(id,'vr').textContent=`Variance (${pl}²)`;bf(id,'vw').style.display=l==='G'?'':'none'});
+ $(k+'nw').style.display=lc==='c'?'':'none';if(k==='s')$('sprw').style.display=$('sdisc').value==='FIFO'?'none':''}
+function readIn(k){const m=$(k+'model').value,[la,ls,lc]=m.split('/'),u=$(k+'unit').value,c=lc==='c'?parseInt($(k+'n').value):1;
+ if(!(c>=1&&c<=10))throw Error('Number of servers must be between 1 and 10.');
+ const one=(id,l,w)=>{const e=$(id),n=x=>parseFloat(bf(id,x).value),v=n('v');if(!(v>0))throw Error(`${w}: enter a number greater than zero.`);const mean=e.dataset.mode==='rate'?1/v:v;
+  if(l==='M')return{kind:'Exponential',mean,sd:mean};const va=n('var');if(!(va>=0))throw Error(`${w}: enter the variance (0 or more).`);return{kind:'General',mean,sd:Math.sqrt(va)}};
+ return{m,c,unit:u,A:one(k+'A',la,'Inter-arrival'),S:one(k+'S',ls,'Inter-service')}}
+const post=async b=>(await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scenario:'',simCustomers:1000,...b})})).json();
+const sp=s=>({kind:s.kind,mean:s.mean,sd:s.sd});
 
-/* ---- setup logic ---- */
-function ref(id){const e=$(id),d=g(id,'d').value,u=$('unit').value,pl=u.toLowerCase(),rate=e.dataset.mode==='rate',ar=id==='ba';
- e.querySelectorAll('[data-d]').forEach(x=>x.style.display=x.dataset.d.split(' ').includes(d)?'':'none');e.querySelector('.seg').style.display=d==='Uniform'?'none':'';
- g(id,'vl').textContent=rate?`${ar?'Customers arriving':'Customers served'} per ${SING[u]}`:`${ar?'Average time between customers':'Average time at the ATM'} (${pl})`;
- g(id,'al').textContent=`Minimum (${pl})`;g(id,'bl').textContent=`Maximum (${pl})`;}
-function badge(){const M=MODELS[$('model').value],L=id=>({Exponential:'M',Deterministic:'D'}[g(id,'d').value]||'G'),c=$('servers').value||1;
- $('badge').textContent=mode==='manual'?`Manual data · ${c} ATM`:M.pr?`Priority · ${M.pr==='P'?'Preemptive':'Non-preemptive'} · ${c} ATM`:`Detected model: ${L('ba')}/${L('bs')}/${c}`;}
-function lock(){const M=MODELS[$('model').value];[['ba',M.a],['bs',M.s]].forEach(([id,l])=>{const s=g(id,'d');if(l)s.value='Exponential';s.disabled=!!l});
- $('servers').disabled=!!M.c;if(M.c)$('servers').value=M.c;$('prw').style.display=M.pr?'':'none';['ba','bs'].forEach(ref);badge();}
-$('p1').onchange=e=>{if(e.target.id==='model')lock();else{if(e.target.id==='tu')$('tv').disabled=e.target.checked;if(e.target.id==='nu')$('nv').disabled=e.target.checked;['ba','bs'].forEach(ref);badge()}};
+/* ---- calculator ---- */
+async function calc(){const er=$('cerr');er.textContent='';try{const r=readIn('c'),d=await post({arrival:sp(r.A),service:sp(r.S),servers:r.c});if(!d.ok)throw Error(d.errors.join(' '));
+ CALC={d,unit:r.unit,m:r.m};DUc=r.unit;$('hero').classList.add('s');renderCalc()}catch(e){er.textContent=e.message}}
+function renderCalc(){const{d,unit,m}=CALC,a=d.analysis,k=TS[unit]/TS[DUc],U=ABBR[DUc],P=a.exact?'':'≈ ';
+ if(!a.stable){$('cout').innerHTML=`<div class="card"><h3>${m}</h3><p class="bad-t">The queue is unstable: ρ = ${f(a.rho)} (it must be below 1). Customers arrive faster than the system can serve them.</p></div>`;return}
+ const K=(l,v,u)=>`<div class="k"><span>${l}</span><b>${v}</b><small>${u}</small></div>`;
+ $('cout').innerHTML=`<div class="kh"><h2>${m} results <span class="badge" style="margin:0 0 0 10px">${a.exact?'Exact':'Approximation'}</span></h2><div class="inl"><label style="margin:0">Show times in</label><div class="seg" id="cseg" style="margin:0">${['Seconds','Minutes','Hours'].map(x=>`<button type="button" data-v="${x}" class="${x===DUc?'on':''}">${x}</button>`).join('')}</div></div></div>
+ <div class="kpis">${K('L · customers in system',P+f(a.l),'on average')}${K('Lq · customers in queue',P+f(a.lq),'on average')}${K('W · time in system',P+f(a.w*k),U)}${K('Wq · time in queue',P+f(a.wq*k),U)}${K('ρ · utilization',f(a.rho*100,1)+'%','server busy')}</div>`}
+
+/* ---- probability tables (generate until cumulative probability = 1.0000) ---- */
+function lg(z){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=z,t=z+5.5;t-=(z+.5)*Math.log(t);let s=1.000000000190015;for(let j=0;j<6;j++)s+=c[j]/++y;return-t+Math.log(2.5066282746310005*s/z)}
+function gP(a,x){if(x<=0)return 0;const g=lg(a);if(x<a+1){let s=1/a,t=s;for(let n=1;n<500;n++){t*=x/(a+n);s+=t;if(Math.abs(t)<Math.abs(s)*1e-14)break}return s*Math.exp(-x+a*Math.log(x)-g)}
+ let b=x+1-a,c=1e300,d=1/b,h=d;for(let i=1;i<500;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const q=d*c;h*=q;if(Math.abs(q-1)<1e-14)break}return 1-Math.exp(-x+a*Math.log(x)-g)*h}
+function mkTable(d){const mean=d.mean;if(d.sd<1e-9)return{rows:[{x:mean,p:1,cp:1,lo:0,hi:1}]};
+ const step=[1,.5,.1,.05,.01].find(x=>x<=mean/4)||.01,ex=d.kind==='Exponential',sc=d.sd*d.sd/mean,sh=mean/sc,F=x=>ex?1-Math.exp(-x/mean):gP(sh,x/sc),rows=[];let prev=0;
+ for(let k=1;k<=500;k++){const x=+(k*step).toFixed(4);let cp=F(x);if(cp>=.99995||k===500)cp=1;rows.push({x,p:cp-prev,cp,lo:prev,hi:cp});prev=cp;if(cp===1)break}return{rows}}
+const pick=(t,u)=>t.rows.find(r=>u<=r.hi)||t.rows[t.rows.length-1];
+const tbl=(t,title,u)=>`<div class="card"><h3>${title}</h3><div class="scroll"><table><tr><th>Time (${u})</th><th>Probability</th><th>Cumulative probability</th><th>Random-number range</th></tr>${t.rows.map(r=>`<tr><td>${f(r.x,2)}</td><td>${r.p.toFixed(4)}</td><td>${r.cp.toFixed(4)}</td><td>${r.lo.toFixed(4)} – ${r.hi.toFixed(4)}</td></tr>`).join('')}</table></div></div>`;
+function simTable(){if(!PLAN)return;const k=FAC(),U=ABBR[DU],pr=CFG.pr;let at=0;
+ $('stab').innerHTML=`<table><tr><th>Customer</th><th>Random no. (arrival)</th><th>Inter-arrival (${U})</th><th>Arrival time (${U})</th><th>Random no. (service)</th><th>Service time (${U})</th><th>Service start (${U})</th><th>Service end (${U})</th><th>Wait in queue (${U})</th><th>Time in system (${U})</th>${pr?'<th>Priority</th>':''}</tr>`+
+ PLAN.IA.map((ia,i)=>{at+=ia;const c=S.cust[i],dn=c&&c.en!=null;return`<tr><td>${i+1}</td><td>${i?PLAN.ra[i].toFixed(4):'—'}</td><td>${f(ia*k)}</td><td>${f(at*k)}</td><td>${PLAN.rs[i].toFixed(4)}</td><td>${f(PLAN.SV[i]*k)}</td><td>${c&&c.st!=null?f(c.st*k):'—'}</td><td>${dn?f(c.en*k):'—'}</td><td>${dn?f((c.en-c.at-c.sv)*k):'—'}</td><td>${dn?f((c.en-c.at)*k):'—'}</td>${pr?`<td>${c?(c.pr==1?'High':'Low'):'—'}</td>`:''}</tr>`}).join('')+'</table>'}
+
+/* ---- simulation ---- */
+async function runSim(){const er=$('serr');er.textContent='';try{const r=readIn('s'),disc=$('sdisc').value,pr=disc!=='FIFO';let p=0;
+ if(pr){p=parseFloat($('sprp').value);if(!(p>=0&&p<=100))throw Error('High-priority share must be between 0 and 100.');p/=100}
+ const tA=mkTable(r.A),tS=mkTable(r.S),N=Math.max(10,tA.rows.length),ra=[],rs=[],IA=[],SV=[];
+ for(let i=0;i<N;i++){ra.push(i?Math.random():null);IA.push(i?pick(tA,ra[i]).x:0);rs.push(Math.random());SV.push(pick(tS,rs[i]).x)}
+ PLAN={ra,rs,IA,SV};CFG={c:r.c,unit:r.unit,man:true,IA,SV,N,T:null,pr,pre:disc==='Priority – Preemptive',p,A:r.A,Sv:r.S,model:r.m};
+ init(CFG);DU=r.unit;await getExp();$('hero').classList.add('s');$('sres').hidden=false;
+ $('ptabs').innerHTML=tbl(tA,'Inter-arrival probability table',ABBR[r.unit])+tbl(tS,'Inter-service probability table',ABBR[r.unit]);
+ $('bdg2').textContent=`${r.m} · ${disc} · ${N} customers generated until cumulative probability = 1.0000`;
+ let n=0;while(step()&&n++<200000);render();$('sres').scrollIntoView&&$('sres').scrollIntoView({behavior:'smooth'})}catch(e){er.textContent=e.message}}
+async function getExp(){EXP=null;if(CFG.pr)return;try{const d=await post({arrival:sp(CFG.A),service:sp(CFG.Sv),servers:CFG.c});if(d.ok&&d.analysis.stable)EXP={wq:d.analysis.wq,w:d.analysis.w,lq:d.analysis.lq,rho:d.analysis.rho}}catch(e){}}
+function tab(v){$('tcalc').hidden=v!=='calc';$('tsim').hidden=v!=='sim';scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const sg=b.parentNode;sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
- if(sg.id==='modeseg'){mode=b.dataset.v;$('stoch').style.display=mode==='stoch'?'':'none';$('stopc').style.display=mode==='stoch'?'':'none';$('manual').style.display=mode==='manual'?'':'none';badge()}
- else if(sg.id==='useg'){DU=b.dataset.v;render()}else{sg.closest('.blk').dataset.mode=b.dataset.v;ref(sg.closest('.blk').id)}});
-function rd(id,who){const e=$(id),d=g(id,'d').value,n=k=>parseFloat(g(id,k).value),bad=m=>{throw Error(`${who}: ${m}`)};
- if(d==='Uniform'){const a=n('a'),b=n('b');if(!(a>=0&&b>a))bad('enter a minimum (0 or more) and a larger maximum.');return{k:d,a,b,mean:(a+b)/2,sd:(b-a)/Math.sqrt(12)}}
- const v=n('v');if(!(v>0))bad('enter a number greater than zero.');const mean=e.dataset.mode==='rate'?1/v:v;let sd=0;
- if(d==='Normal'){sd=n('sd');if(!(sd>=0))bad('enter the standard deviation (0 or more).')}if(d==='Poisson')sd=Math.sqrt(mean);return{k:d,mean,sd}}
-function read(){const mn=$('model').value,M=MODELS[mn],man=mode==='manual',c=parseInt($('servers').value);
- if(!(c>=1&&c<=10))throw Error('Number of ATMs must be between 1 and 10.');const cfg={c,unit:$('unit').value,man,pr:!!M.pr,pre:M.pr==='P',model:mn};
- if(M.pr){const p=parseFloat($('prp').value);if(!(p>=0&&p<=100))throw Error('High-priority share must be between 0 and 100.');cfg.p=p/100}
- if(man){const L=id=>$(id).value.split(/[\s,;]+/).filter(Boolean).map(Number);cfg.IA=L('mia');cfg.SV=L('msv');
-  if(!cfg.IA.length||cfg.IA.length!==cfg.SV.length||[...cfg.IA,...cfg.SV].some(x=>!isFinite(x)||x<0))throw Error('Enter the same number of arrival gaps and service times (numbers, 0 or more, separated by commas).');cfg.N=cfg.IA.length;cfg.T=null}
- else{cfg.A=rd('ba','Arrival');cfg.Sv=rd('bs','Service');cfg.T=$('tu').checked?null:parseFloat($('tv').value);cfg.N=$('nu').checked?null:parseInt($('nv').value);
-  if(cfg.T==null&&cfg.N==null)throw Error('Set a simulation time, a number of customers, or both — otherwise the simulation would never finish.');
-  if(cfg.T!=null&&!(cfg.T>0))throw Error('Simulation time must be greater than zero.');if(cfg.N!=null&&!(cfg.N>=1&&cfg.N<=5000))throw Error('Number of customers must be between 1 and 5000.')}
- return cfg}
-
+ if(sg.id==='tabseg')tab(b.dataset.v);else if(sg.id==='cseg'){DUc=b.dataset.v;renderCalc()}else if(sg.id==='useg'){DU=b.dataset.v;render()}else{const bl=sg.closest('.blk');bl.dataset.mode=b.dataset.v;sync(bl.id[0])}});
+document.addEventListener('change',e=>{const m=e.target.id.match(/^([cs])(model|unit|disc)$/);if(m)sync(m[1])});
+$('cgo').onclick=calc;$('sgo').onclick=runSim;$('step').onclick=()=>{step();render()};$('runall').onclick=()=>{let n=0;while(step()&&n++<200000);render()};$('rst').onclick=()=>{init(CFG);render()};
+sync('c');sync('s');
 /* ---- simulation engine (future event list) ---- */
 const N01=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
 function smp(s){switch(s.k){case'Exponential':return-s.mean*Math.log(1-Math.random());case'Deterministic':return s.mean;case'Uniform':return s.a+(s.b-s.a)*Math.random();
@@ -113,7 +134,7 @@ function init(cfg){CFG=cfg;S={t:0,seq:0,fel:[],q:[],srv:Array.from({length:cfg.c
  const g0=cfg.man?cfg.IA[0]:0;if(cfg.T==null||g0<=cfg.T)sch(g0,'Arrival');else S.done=true}
 const adv=t=>{const d=t-S.t;S.area+=S.q.length*d;S.sa+=S.ins*d;S.t=t};
 const enq=c=>{S.q.push(c);S.q.sort((a,b)=>a.pr-b.pr||a.at-b.at||a.id-b.id)};
-const start=(c,s)=>{s.cur=c;c.ss=S.t;c.ev=sch(S.t+c.rem,'Departure',{c,s})};
+const start=(c,s)=>{s.cur=c;c.ss=S.t;if(c.st==null)c.st=S.t;c.ev=sch(S.t+c.rem,'Departure',{c,s})};
 function fin(te){if(te!=null){adv(te);S.srv.forEach(s=>{if(s.cur){S.seg.push({s:s.id,c:s.cur.id,a:s.cur.ss,b:te,pr:s.cur.pr});s.busy+=te-s.cur.ss;s.cur.ss=te}});S.qs.push([te,S.q.length])}S.done=true;S.last='Simulation finished.'}
 function step(){if(S.done)return false;const ev=S.fel[0];if(!ev){fin();return false}if(CFG.T!=null&&ev.t>CFG.T){fin(CFG.T);return false}
  S.fel.shift();adv(ev.t);
@@ -180,14 +201,6 @@ function render(){const m=met(),k=FAC(),U=uA(),E=EXP,ut=m.u.reduce((a,b)=>a+b,0)
  line('c2',S.qs.map(([t,q])=>[t*k,q]),{st:true,xm:(S.t||1)*k,xt:`Time (${U})`,yt:'People in line',fx:v=>f(v,1),fy:v=>f(v,1),ref:E&&E.lq,tip:p=>`At ${f(p[0])} ${U} · ${p[1]} waiting`});
  const mx=S.aw.reduce((a,b)=>Math.max(a,b),0),B=8,bw=(mx/B)||1,cn=Array(B).fill(0);S.aw.forEach(w=>cn[Math.min(B-1,Math.floor(w/bw))]++);const lb=cn.map((_,i)=>`${f(i*bw*k,1)}–${f((i+1)*bw*k,1)}`);
  bars('c3',lb,cn,{ym:Math.max(1,...cn)*1.2,fy:v=>f(v,0),xt:`Wait in line (${U})`,yt:'Customers',txt:v=>v||'',tip:(i,v)=>`${lb[i]} ${U}: ${v} customers`});
- bars('c4',m.u.map((_,i)=>'ATM '+(i+1)),m.u.map(u=>u*100),{ym:100,fy:v=>f(v,0)+'%',xt:'',yt:'Busy time',txt:v=>f(v,0)+'%',ref:E&&E.rho*100,tip:(i,v)=>`ATM ${i+1} was busy ${f(v,1)}% of the time`})}
-async function getExp(){EXP=null;if(CFG.pr||CFG.man)return;const sp=s=>s.k==='Poisson'?{kind:'General',mean:s.mean,sd:s.sd}:{kind:s.k,mean:s.mean,sd:s.sd,a:s.a,b:s.b};
- try{const d=await(await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scenario:'',arrival:sp(CFG.A),service:sp(CFG.Sv),servers:CFG.c,simCustomers:1000})})).json();
-  if(d.ok&&d.analysis.stable)EXP={wq:d.analysis.wq,w:d.analysis.w,lq:d.analysis.lq,rho:d.analysis.rho}}catch(e){}}
-function page(n){$('p1').hidden=n!==1;$('p2').hidden=n!==2;$('s1').classList.toggle('on',n===1);$('s2').classList.toggle('on',n===2);$('hero').classList.toggle('s',n===2);scrollTo(0,0)}
-$('go').onclick=async()=>{$('err').textContent='';try{const cfg=read();init(cfg);DU=cfg.unit;await getExp();document.querySelectorAll('.un').forEach(x=>x.textContent='('+ABBR[cfg.unit]+')');
- $('bdg2').textContent=$('badge').textContent+' · '+cfg.unit.toLowerCase()+(cfg.man?' · manual data':'');page(2);render()}catch(e){$('err').textContent=e.message}};
-$('step').onclick=()=>{step();render()};$('runall').onclick=()=>{let n=0;while(step()&&n++<200000);render()};
-$('rst').onclick=()=>{init(CFG);render()};$('back').onclick=()=>page(1);
-$('model').value='M/M/1';lock();
+ bars('c4',m.u.map((_,i)=>'ATM '+(i+1)),m.u.map(u=>u*100),{ym:100,fy:v=>f(v,0)+'%',xt:'',yt:'Busy time',txt:v=>f(v,0)+'%',ref:E&&E.rho*100,tip:(i,v)=>`ATM ${i+1} was busy ${f(v,1)}% of the time`});simTable()}
+
 </script><div id="tip"></div></body></html>
